@@ -10,10 +10,13 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-/** Accès aux données : les postes sont gardés en mémoire (perdus à l'arrêt de l'application). */
+/**
+ * Accès aux données : les postes sont gardés en mémoire (perdus à l'arrêt de
+ * l'application).
+ */
 @Repository
 public class PosteRepository {
-
+    
     private final Map<Long, Poste> postes = new LinkedHashMap<>();
     private long prochainId = 1;
 
