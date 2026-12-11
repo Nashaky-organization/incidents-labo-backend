@@ -114,13 +114,10 @@ public class IncidentService {
 
         incident.setTechnicienAssigne(nomMisEnForme.toString());
 
-        if (incident.getStatut().equals("OUVERT")) {
-            incident.setStatut("ASSIGNE");
-        } else if (incident.getStatut().equals("ASSIGNE")) {
-            incident.setStatut("ASSIGNE");
-        } else if (incident.getStatut().equals("EN_COURS")) {
-            incident.setStatut("EN_COURS");
-        } else {
+        if ("FERME".equals(incident.getStatut())) {
+            throw new IllegalStateException("Impossible d'assigner un technicien à un incident fermé");
+        }
+        if ("OUVERT".equals(incident.getStatut())) {
             incident.setStatut("ASSIGNE");
         }
 

@@ -88,4 +88,21 @@ class IncidentServiceTest {
         // Assert : rien n'a été sauvegardé
         verify(repository, never()).save(any());
     }
+
+    @Test
+    void assignerTechnicien_incidentResolu_garderStatutResolu() {
+        // Arrange : un incident déjà RESOLU
+        IncidentService service = new IncidentService(repository, posteRepository);
+        Incident resolu = new Incident(1L, "Souris", "BASSE", "RESOLU", 1L, LocalDateTime.now(), null);
+        when(repository.findById(1L)).thenReturn(Optional.of(resolu));
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        // Act : on assigne une technicienne
+        Incident resultat = service.assignerTechnicien(1L, "julie");
+
+        // Assert : le statut n'a pas changé, mais la technicienne est bien assignée
+        assertEquals("RESOLU", resultat.getStatut());
+        assertEquals("Julie", resultat.getTechnicienAssigne());
+    }
+
 }
