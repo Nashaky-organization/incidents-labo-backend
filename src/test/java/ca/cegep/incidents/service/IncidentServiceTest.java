@@ -6,6 +6,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import ca.cegep.incidents.exception.RessourceIntrouvableException;
+import ca.cegep.incidents.model.Incident;
+import ca.cegep.incidents.model.Poste;
+import ca.cegep.incidents.repository.PosteRepository;
+import org.mockito.InjectMocks;
+import java.time.LocalDateTime;
+import java.util.Optional;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 
 /**
  * Squelettes de tests à compléter (voir ENONCE_PROJET.md).
@@ -19,26 +29,39 @@ class IncidentServiceTest {
     private IncidentRepository repository;
 
     @Test
-    @Disabled("À implémenter : calculerDelaiCibleHeures HAUTE avec plafond (4h)")
+    // @Disabled("À implémenter : calculerDelaiCibleHeures HAUTE avec plafond (4h)")
     void calculerDelaiCibleHeures_prioriteHaute_estPlafonneA4Heures() {
         // Arrange : service sans dépendance à mocker pour ce test
+        IncidentService service = new IncidentService(repository);
         // Act : appeler calculerDelaiCibleHeures("HAUTE", ...) avec une valeur qui dépasse le plafond
+        int delai = service.calculerDelaiCibleHeures("HAUTE", 10);
         // Assert : le résultat ne doit jamais dépasser 4
+        assertEquals(4, delai);
     }
 
     @Test
-    @Disabled("À implémenter : changerStatut sur un incident déjà FERME doit lever une exception (bogue à corriger avant ce test)")
+    // @Disabled("À implémenter : changerStatut sur un incident déjà FERME doit lever une exception (bogue à corriger avant ce test)")
     void changerStatut_incidentDejaFerme_lanceIllegalStateException() {
         // Arrange : mock repository.findById(...) retournant un incident avec statut FERME
+         IncidentService service = new IncidentService(repository);
+        Incident ferme = new Incident(1L, "Écran noir", "HAUTE", "FERME", 1L, LocalDateTime.now(), null);
+        when(repository.findById(1L)).thenReturn(Optional.of(ferme));
         // Act + Assert : assertThrows(IllegalStateException.class, () -> ...)
+        assertThrows(IllegalStateException.class, () -> service.changerStatut(1L, "OUVERT"));
+        verify(repository, never()).save(any());
         // Vérifiez aussi que repository.save(...) n'est jamais appelé (verify(repository, never())...)
     }
 
     @Test
-    @Disabled("À implémenter : creer() doit enregistrer l'incident via le repository (mock)")
+    // @Disabled("À implémenter : creer() doit enregistrer l'incident via le repository (mock)")
     void creer_incidentValide_estSauvegardeParLeRepository() {
         // Arrange : when(repository.save(any())).thenAnswer(...) pour retourner l'argument
+        IncidentService service = new IncidentService(repository);
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         // Act : service.creer(...)
+        service.creer("Souris brisée", "BASSE", 1L, null);
+
         // Assert : verify(repository).save(any())
+        verify(repository).save(any());
     }
 }

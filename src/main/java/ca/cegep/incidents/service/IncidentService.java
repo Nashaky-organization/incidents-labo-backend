@@ -26,8 +26,10 @@ public class IncidentService {
         return repository.findById(id).orElseThrow(() -> new RessourceIntrouvableException("Incident", id));
     }
 
-    // NOTE (bogue connu, à corriger) : posteId n'est jamais validé ici contre PosteRepository.
-    // Un incident peut donc être créé avec un posteId qui ne correspond à aucun poste existant.
+    // NOTE (bogue connu, à corriger) : posteId n'est jamais validé ici contre
+    // PosteRepository.
+    // Un incident peut donc être créé avec un posteId qui ne correspond à aucun
+    // poste existant.
     public Incident creer(String description, String priorite, Long posteId, String technicienAssigne) {
         if (description == null || description.isBlank()) {
             throw new IllegalArgumentException("La description est obligatoire");
@@ -66,18 +68,24 @@ public class IncidentService {
         repository.deleteById(id);
     }
 
-    // NOTE (bogue connu, à corriger) : aucune vérification n'empêche de changer le statut d'un
+    // NOTE (bogue connu, à corriger) : aucune vérification n'empêche de changer le
+    // statut d'un
     // incident déjà FERME. Un incident fermé devrait rester immuable.
     public Incident changerStatut(Long id, String nouveauStatut) {
         Incident incident = trouver(id);
+        if ("FERME".equals(incident.getStatut())) {
+            throw new IllegalStateException("Un incident fermé ne peut plus changer de statut");
+        }
         incident.setStatut(nouveauStatut);
         return repository.save(incident);
     }
 
     /**
      * Assigne un technicien à un incident et met à jour son statut.
-     * Code smell volontaire (semaine 6) : Long Method — cette méthode mélange validation,
-     * mise en forme du nom, journalisation et transition de statut, au lieu de déléguer
+     * Code smell volontaire (semaine 6) : Long Method — cette méthode mélange
+     * validation,
+     * mise en forme du nom, journalisation et transition de statut, au lieu de
+     * déléguer
      * chacune de ces responsabilités à une méthode dédiée.
      */
     public Incident assignerTechnicien(Long id, String technicien) {
@@ -118,10 +126,14 @@ public class IncidentService {
 
     /**
      * Calcule le délai cible de résolution (en heures) selon la priorité, plafonné.
-     * Deux smells volontaires (semaine 6) : nombres magiques (plafonds/facteurs codés en dur)
-     * et chaîne de conditions répétée sur une String (la même structure « facteur × heures,
-     * plafonné » est répétée 3 fois). À réusiner avec des constantes nommées et un enum Priorite
-     * (voir aussi le smell Primitive Obsession documenté sur {@link ca.cegep.incidents.model.Incident}).
+     * Deux smells volontaires (semaine 6) : nombres magiques (plafonds/facteurs
+     * codés en dur)
+     * et chaîne de conditions répétée sur une String (la même structure « facteur ×
+     * heures,
+     * plafonné » est répétée 3 fois). À réusiner avec des constantes nommées et un
+     * enum Priorite
+     * (voir aussi le smell Primitive Obsession documenté sur
+     * {@link ca.cegep.incidents.model.Incident}).
      */
     public int calculerDelaiCibleHeures(String priorite, int heuresEcoulees) {
         int delai = 0;
