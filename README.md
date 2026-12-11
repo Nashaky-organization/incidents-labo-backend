@@ -51,10 +51,37 @@ L'API démarre sur `http://localhost:8080`. La documentation interactive Swagger
 
 ## État du build
 
-<!-- Remplacez OWNER/REPO par l'organisation et le dépôt réels de votre équipe -->
-![Backend CI](https://github.com/OWNER/REPO/actions/workflows/backend-ci.yml/badge.svg)
+![CI](https://github.com/Nashaky-organization/incidents-labo-backend/actions/workflows/ci.yml/badge.svg)
 
 ## Modèle de données
 
 Voir `ENONCE_PROJET.md` à la racine du projet pour le détail du modèle `Local` / `Poste` / `Incident`
 et le backlog de fonctionnalités à implémenter.
+
+
+## Bogues corrigés
+
+| Bogue | Correction |
+|---|---|
+| Un incident pouvait être créé ou modifié sur un poste inexistant | Le service vérifie que le poste existe (404 sinon) |
+| Un incident `FERME` pouvait changer de statut | Le changement est refusé (409) |
+| `assignerTechnicien` rouvrait un incident `RESOLU` | Seul un incident `OUVERT` passe à `ASSIGNE` |
+
+## Code smells identifiés (réusinage à venir)
+
+- Magic Numbers : `calculerDelaiCibleHeures`
+- Long Method : `assignerTechnicien`
+- Primitive Obsession : `priorite` et `statut` en `String`
+
+## Pipeline CI/CD
+
+Le fichier `.github/workflows/ci.yml` contient 3 jobs :
+- `build-and-test` : compilation, tests et couverture JaCoCo
+- `build-and-push` : image Docker publiée sur GHCR
+- `release` : Release GitHub créée sur un tag `vX.Y.Z`
+
+## Lancer avec Docker
+
+./mvnw -B package -DskipTests
+docker build -t incidents-backend:local .
+docker run -p 8080:8080 incidents-backend:local
