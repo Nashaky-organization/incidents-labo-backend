@@ -1,16 +1,26 @@
 package ca.cegep.incidents.service;
 
 import ca.cegep.incidents.repository.IncidentRepository;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import ca.cegep.incidents.exception.RessourceIntrouvableException;
+import ca.cegep.incidents.model.Incident;
+import ca.cegep.incidents.model.Poste;
+import ca.cegep.incidents.repository.PosteRepository;
+import java.time.LocalDateTime;
+import java.util.Optional;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 
 /**
  * Squelettes de tests à compléter (voir ENONCE_PROJET.md).
- * Implémentez les 3 tests ci-dessous : 1 simple (sans mock), 1 sur une exception
- * (assertThrows), 1 avec mock (Mockito, vérifiez les interactions avec verify(...)).
+ * Implémentez les 3 tests ci-dessous : 1 simple (sans mock), 1 sur une
+ * exception
+ * (assertThrows), 1 avec mock (Mockito, vérifiez les interactions avec
+ * verify(...)).
  */
 @ExtendWith(MockitoExtension.class)
 class IncidentServiceTest {
@@ -18,27 +28,81 @@ class IncidentServiceTest {
     @Mock
     private IncidentRepository repository;
 
+    @Mock
+    private PosteRepository posteRepository;
+
     @Test
-    @Disabled("À implémenter : calculerDelaiCibleHeures HAUTE avec plafond (4h)")
+    // @Disabled("À implémenter : calculerDelaiCibleHeures HAUTE avec plafond (4h)")
     void calculerDelaiCibleHeures_prioriteHaute_estPlafonneA4Heures() {
         // Arrange : service sans dépendance à mocker pour ce test
-        // Act : appeler calculerDelaiCibleHeures("HAUTE", ...) avec une valeur qui dépasse le plafond
+        IncidentService service = new IncidentService(repository, posteRepository);
+        // Act : appeler calculerDelaiCibleHeures("HAUTE", ...) avec une valeur qui
+        // dépasse le plafond
+        int delai = service.calculerDelaiCibleHeures("HAUTE", 10);
         // Assert : le résultat ne doit jamais dépasser 4
+        assertEquals(4, delai);
     }
 
     @Test
-    @Disabled("À implémenter : changerStatut sur un incident déjà FERME doit lever une exception (bogue à corriger avant ce test)")
+    // @Disabled("À implémenter : changerStatut sur un incident déjà FERME doit
+    // lever une exception (bogue à corriger avant ce test)")
     void changerStatut_incidentDejaFerme_lanceIllegalStateException() {
-        // Arrange : mock repository.findById(...) retournant un incident avec statut FERME
+        // Arrange : mock repository.findById(...) retournant un incident avec statut
+        // FERME
+        IncidentService service = new IncidentService(repository, posteRepository);
+        Incident ferme = new Incident(1L, "Écran noir", "HAUTE", "FERME", 1L, LocalDateTime.now(), null);
+        when(repository.findById(1L)).thenReturn(Optional.of(ferme));
         // Act + Assert : assertThrows(IllegalStateException.class, () -> ...)
-        // Vérifiez aussi que repository.save(...) n'est jamais appelé (verify(repository, never())...)
+        assertThrows(IllegalStateException.class, () -> service.changerStatut(1L, "OUVERT"));
+        verify(repository, never()).save(any());
+        // Vérifiez aussi que repository.save(...) n'est jamais appelé
+        // (verify(repository, never())...)
     }
 
     @Test
-    @Disabled("À implémenter : creer() doit enregistrer l'incident via le repository (mock)")
+    // @Disabled("À implémenter : creer() doit enregistrer l'incident via le
+    // repository (mock)")
     void creer_incidentValide_estSauvegardeParLeRepository() {
-        // Arrange : when(repository.save(any())).thenAnswer(...) pour retourner l'argument
+        // Arrange : when(repository.save(any())).thenAnswer(...) pour retourner
+        // l'argument
+        IncidentService service = new IncidentService(repository, posteRepository);
+        when(posteRepository.findById(1L)).thenReturn(Optional.of(new Poste(1L, "Poste 1", "FONCTIONNEL", 1L)));
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         // Act : service.creer(...)
+        service.creer("Souris brisée", "BASSE", 1L, null);
+
         // Assert : verify(repository).save(any())
+        verify(repository).save(any());
     }
+
+    @Test
+    void creer_posteInexistant_lanceRessourceIntrouvableException() {
+        // Arrange : le poste 99 n'existe pas
+        IncidentService service = new IncidentService(repository, posteRepository);
+        when(posteRepository.findById(99L)).thenReturn(Optional.empty());
+
+        // Act + Assert : la création doit être refusée
+        assertThrows(RessourceIntrouvableException.class,
+                () -> service.creer("Écran noir", "HAUTE", 99L, null));
+
+        // Assert : rien n'a été sauvegardé
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void assignerTechnicien_incidentResolu_garderStatutResolu() {
+        // Arrange : un incident déjà RESOLU
+        IncidentService service = new IncidentService(repository, posteRepository);
+        Incident resolu = new Incident(1L, "Souris", "BASSE", "RESOLU", 1L, LocalDateTime.now(), null);
+        when(repository.findById(1L)).thenReturn(Optional.of(resolu));
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        // Act : on assigne une technicienne
+        Incident resultat = service.assignerTechnicien(1L, "julie");
+
+        // Assert : le statut n'a pas changé, mais la technicienne est bien assignée
+        assertEquals("RESOLU", resultat.getStatut());
+        assertEquals("Julie", resultat.getTechnicienAssigne());
+    }
+
 }
