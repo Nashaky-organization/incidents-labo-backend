@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main, develop]
+    tags: ['v*.*.*']
   pull_request:
     branches: [main, develop]
 
@@ -67,3 +68,31 @@ jobs:
           tags: |
             ghcr.io/${{ env.OWNER_LC }}/incidents-labo-backend:latest
             ghcr.io/${{ env.OWNER_LC }}/incidents-labo-backend:${{ github.sha }}
+  
+  
+  release:
+    needs: build-and-push
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Build with Maven
+        run: ./mvnw -B package -DskipTests
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: target/*.jar
+          generate_release_notes: true 
