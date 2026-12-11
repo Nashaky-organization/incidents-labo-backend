@@ -15,3 +15,11 @@
 
 ### À venir
 - Réusinage des code smells, SonarCloud, Trivy.
+
+## [1.0.1] - 2026-12-11
+
+### Corrigé
+- La modification d'un incident vérifie maintenant que le poste existe (404 sinon).
+
+### Modifié
+- L'image Docker est aussi taguée avec la version, et construite pour amd64 et arm64.
