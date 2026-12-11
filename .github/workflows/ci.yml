@@ -72,7 +72,7 @@ jobs:
           tags: |
             ghcr.io/${{ env.OWNER_LC }}/incidents-labo-backend:latest
             ghcr.io/${{ env.OWNER_LC }}/incidents-labo-backend:${{ github.sha }}
-            ghcr.io/${{ env.OWNER_LC }}/incidents-labo-backend:${{ github.ref_name }}
+            ghcr.io/${{ env.OWNER_LC }}/incidents-labo-backend:${{ github.event_name == 'pull_request' && 'pr' || github.ref_name }}
   
   
   release:
