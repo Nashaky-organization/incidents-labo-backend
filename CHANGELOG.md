@@ -1,5 +1,19 @@
 # Changelog
 
+## [Non publié]
+
+### Ajouté
+- **Statistiques par local (`GET /api/locaux/{id}/stat`) :**
+  - Création du DTO `StatLocalDTO` exposant `localId`, `nbIncidentOuvert`, `tempsMoyenResolution` (en minutes) et `postePlusSignalerId`.
+  - Implémentation de `LocalService.getStat(Long localId)` pour agréger le nombre d'incidents ouverts, calculer le temps moyen de résolution des tickets résolus/fermés et identifier le poste le plus fréquemment signalé.
+  - Exposition de l'endpoint REST `GET /api/locaux/{id}/stat` dans `LocalController` (avec gestion de l'erreur `404` si le local est introuvable).
+- **Suivi de la date de résolution des incidents :**
+  - Ajout du champ `dateResolution` dans l'entité `Incident`.
+  - Enregistrement automatique de `dateResolution` lors du passage d'un incident au statut `RESOLU` ou `FERME` dans `IncidentService.changerStatut` (et réinitialisation en cas de réouverture).
+- **Tests unitaires :**
+  - Ajout des tests JUnit 5 dans `LocalServiceTest` couvrant le calcul des statistiques, les locaux sans incidents résolus et les locaux inexistants.
+  - Ajout des tests de gestion de `dateResolution` dans `IncidentServiceTest`.
+
 ## [1.0.0] - 2026-12-11
 
 ### Corrigé

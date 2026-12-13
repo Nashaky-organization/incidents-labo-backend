@@ -86,7 +86,9 @@ public class IncidentService {
         }
         incident.setStatut(nouveauStatut);
 
-        if("RESOLU".equals(nouveauStatut)) incident.setDateResolution(LocalDateTime.now());
+        if ("RESOLU".equals(nouveauStatut) || "FERME".equals(nouveauStatut)) {
+            if (incident.getDateResolution() == null) incident.setDateResolution(LocalDateTime.now());
+        } else incident.setDateResolution(null);
 
         return repository.save(incident);
     }
