@@ -146,11 +146,61 @@ class IncidentServiceTest {
                 new Incident(3L, "Panne 3", "HAUTE", "OUVERT", 1L, maintenant, null)
         ));
 
-        //Pour run la bonne fonction cacher a l'interieur de creer
         service.creer("Panne 3", "HAUTE", 1L, null);
 
         assertEquals("HORS_SERVICE", poste.getEtat());
         verify(posteRepository).save(poste);
+    }
+
+    @Test
+    void changerStatut_versFerme_enregistreDateResolution() {
+        IncidentService service = new IncidentService(repository, posteRepository);
+        Incident ouvert = new Incident(1L, "Écran noir", "HAUTE", "OUVERT", 1L, LocalDateTime.now().minusMinutes(20), "Julie");
+        when(repository.findById(1L)).thenReturn(Optional.of(ouvert));
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Incident resultat = service.changerStatut(1L, "FERME");
+
+        assertEquals("FERME", resultat.getStatut());
+        assertNotNull(resultat.getDateResolution());
+    }
+
+    @Test
+    void modifier_atteintSeuilHauteNonResolus_passeLePosteHorsService() {
+        IncidentService service = new IncidentService(repository, posteRepository);
+        Incident existant = new Incident(1L, "Ancienne panne", "BASSE", "OUVERT", 1L, LocalDateTime.now(), null);
+        Poste poste = new Poste(1L, "Poste 1", "FONCTIONNEL", 1L);
+
+        when(repository.findById(1L)).thenReturn(Optional.of(existant));
+        when(posteRepository.findById(1L)).thenReturn(Optional.of(poste));
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        LocalDateTime maintenant = LocalDateTime.now();
+        when(repository.findAll()).thenReturn(java.util.List.of(
+                existant,
+                new Incident(2L, "Panne 2", "HAUTE", "ASSIGNE", 1L, maintenant, "Julie"),
+                new Incident(3L, "Panne 3", "HAUTE", "OUVERT", 1L, maintenant, null),
+                new Incident(4L, "Panne ignorée", "BASSE", "OUVERT", 1L, maintenant, null),
+                new Incident(5L, "Panne résolue", "HAUTE", "RESOLU", 1L, maintenant, "Julie")
+        ));
+
+        Incident resultat = service.modifier(1L, "Panne critique", "HAUTE", 1L, "Marc");
+
+        assertEquals("Panne critique", resultat.getDescription());
+        assertEquals("HORS_SERVICE", poste.getEtat());
+        verify(posteRepository).save(poste);
+    }
+
+    @Test
+    void creer_posteDejaHorsService_neSauvegardePasLePoste() {
+        IncidentService service = new IncidentService(repository, posteRepository);
+        Poste posteDejaHS = new Poste(1L, "Poste 1", "HORS_SERVICE", 1L);
+        when(posteRepository.findById(1L)).thenReturn(Optional.of(posteDejaHS));
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.creer("Nouvelle panne", "HAUTE", 1L, null);
+
+        verify(posteRepository, never()).save(any());
     }
 
 }
