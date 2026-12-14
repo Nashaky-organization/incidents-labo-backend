@@ -2,8 +2,10 @@ package ca.cegep.incidents.service;
 
 import ca.cegep.incidents.exception.RessourceIntrouvableException;
 import ca.cegep.incidents.model.Incident;
+import ca.cegep.incidents.model.Poste;
 import ca.cegep.incidents.repository.IncidentRepository;
 import ca.cegep.incidents.repository.PosteRepository;
+import org.springframework.beans.factory.annotation.Value;
 
 import org.springframework.stereotype.Service;
 
@@ -83,6 +85,11 @@ public class IncidentService {
             throw new IllegalStateException("Un incident fermé ne peut plus changer de statut");
         }
         incident.setStatut(nouveauStatut);
+
+        if ("RESOLU".equals(nouveauStatut) || "FERME".equals(nouveauStatut)) {
+            if (incident.getDateResolution() == null) incident.setDateResolution(LocalDateTime.now());
+        } else incident.setDateResolution(null);
+
         return repository.save(incident);
     }
 
