@@ -12,9 +12,11 @@ import ca.cegep.incidents.repository.PosteRepository;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.time.ZoneId;
 
 /** Logique métier des locaux. */
 @Service
@@ -24,7 +26,8 @@ public class LocalService {
     private final PosteRepository posteRepository;
     private final IncidentRepository incidentRepository;
 
-    public LocalService(LocalRepository repository, PosteRepository posteRepository, IncidentRepository incidentRepository) {
+    public LocalService(LocalRepository repository, PosteRepository posteRepository,
+            IncidentRepository incidentRepository) {
         this.repository = repository;
         this.posteRepository = posteRepository;
         this.incidentRepository = incidentRepository;
@@ -61,34 +64,41 @@ public class LocalService {
         repository.deleteById(id);
     }
 
-    public StatLocalDTO getStat(Long localId){
+    public StatLocalDTO getStat(Long localId) {
         trouver(localId);
 
         List<Long> postes = posteRepository.findByLocalId(localId).stream().map(Poste::getId).toList();
-        List<Incident> incidents = incidentRepository.findAll().stream().filter(i -> postes.contains(i.getPosteId())).toList();
+        List<Incident> incidents = incidentRepository.findAll().stream().filter(i -> postes.contains(i.getPosteId()))
+                .toList();
 
-        Long nbIncidentsOuvert = incidents.stream().filter(i -> !"RESOLU".equals(i.getStatut()) && !"FERME".equals(i.getStatut())).count();
+        Long nbIncidentsOuvert = incidents.stream()
+                .filter(i -> !"RESOLU".equals(i.getStatut()) && !"FERME".equals(i.getStatut())).count();
         Double tempsMoyen = calculerMoyen(incidents);
         Long postePlusSignaleId = trouverIdPostePlusSignale(incidents);
 
         return new StatLocalDTO(localId, nbIncidentsOuvert, tempsMoyen, postePlusSignaleId);
     }
 
-    private Double calculerMoyen(List<Incident> incidents){
-        List<Incident> incidentsClean = incidents.stream().filter(i -> i.getDateSignalement() != null && i.getDateResolution() != null).toList();
+    private Double calculerMoyen(List<Incident> incidents) {
+        List<Incident> incidentsClean = incidents.stream()
+                .filter(i -> i.getDateSignalement() != null && i.getDateResolution() != null).toList();
         double total = 0.0;
 
-        if(incidentsClean.isEmpty()) return null;
+        if (incidentsClean.isEmpty())
+            return null;
 
         for (Incident incident : incidentsClean) {
-            total += Duration.between(incident.getDateSignalement(), incident.getDateResolution()).toMinutes();
+            total += Duration.between(
+                    incident.getDateSignalement().atZone(ZoneId.systemDefault()),
+                    incident.getDateResolution().atZone(ZoneId.systemDefault())).toMinutes();
         }
 
         return (double) Math.round(total / incidentsClean.size());
     }
 
-    private Long trouverIdPostePlusSignale(List<Incident> incidents){
-        if(incidents.isEmpty()) return  null;
+    private Long trouverIdPostePlusSignale(List<Incident> incidents) {
+        if (incidents.isEmpty())
+            return null;
 
         Map<Long, Long> compteurParPoste = new HashMap<>();
         for (Incident incident : incidents) {
@@ -98,7 +108,7 @@ public class LocalService {
         Long posteId = null;
         long maxCount = 0;
         for (Map.Entry<Long, Long> entry : compteurParPoste.entrySet()) {
-            if(entry.getValue() > maxCount){
+            if (entry.getValue() > maxCount) {
                 posteId = entry.getKey();
                 maxCount = entry.getValue();
             }

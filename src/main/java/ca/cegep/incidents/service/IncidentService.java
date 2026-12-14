@@ -87,6 +87,7 @@ public class IncidentService {
         if (posteId == null) {
             throw new IllegalArgumentException("Le posteId est obligatoire");
         }
+        posteRepository.findById(posteId).orElseThrow(() -> new RessourceIntrouvableException("Poste", posteId));
         incident.setDescription(description);
         incident.setPriorite(priorite);
         incident.setPosteId(posteId);
