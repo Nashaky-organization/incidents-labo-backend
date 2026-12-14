@@ -1,6 +1,6 @@
 # Changelog
 
-## [Non publié]
+## [1.1.0] - 2026-12-13
 
 ### Ajouté
 - **Statistiques par local (`GET /api/locaux/{id}/stat`) :**
@@ -13,11 +13,26 @@
 - **Tests unitaires :**
   - Ajout des tests JUnit 5 dans `LocalServiceTest` couvrant le calcul des statistiques, les locaux sans incidents résolus et les locaux inexistants.
   - Ajout des tests de gestion de `dateResolution` dans `IncidentServiceTest`.
+- Analyse statique SonarCloud dans le pipeline CI. (#21)
+- Scan de vulnérabilités Trivy de l'image Docker, qui bloque le pipeline si une faille HIGH ou CRITICAL est trouvée. (#21)
+- Mise à jour du job kube_config après chaque publication d'image. (#19)
+
+### Corrigé
+- La modification d'un incident vérifie maintenant que le poste existe (404 sinon).
+
+### Sécurité
+- Versions corrigées de Jackson, Tomcat et Spring Framework, signalées par Trivy. (#21)
+- Mise à jour des paquets Alpine dans l'image Docker. (#21)
+
+## [1.0.1] - 2026-12-11
+
+### Modifié
+- L'image Docker est aussi taguée avec la version, et construite pour amd64 et arm64.
 
 ## [1.0.0] - 2026-12-11
 
 ### Corrigé
-- Un incident créé ou modifié sur un poste inexistant renvoie maintenant 404. (#11)
+- Un incident créé sur un poste inexistant renvoie maintenant 404. (#11)
 - Le changement de statut d'un incident `FERME` est maintenant refusé (409). (#11)
 - `assignerTechnicien` ne rouvre plus un incident `RESOLU`. (#11)
 
@@ -26,14 +41,3 @@
 - Couverture de tests avec JaCoCo. (#12)
 - Pipeline CI : build, tests, image Docker sur GHCR, Release sur tag. (#9, #13, #14)
 - Dockerfile (Java 25, utilisateur non-root). (#13)
-
-### À venir
-- Réusinage des code smells, SonarCloud, Trivy.
-
-## [1.0.1] - 2026-12-11
-
-### Corrigé
-- La modification d'un incident vérifie maintenant que le poste existe (404 sinon).
-
-### Modifié
-- L'image Docker est aussi taguée avec la version, et construite pour amd64 et arm64.
