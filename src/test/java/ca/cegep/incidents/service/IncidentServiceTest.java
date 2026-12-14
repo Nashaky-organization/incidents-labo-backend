@@ -203,4 +203,51 @@ class IncidentServiceTest {
         verify(posteRepository, never()).save(any());
     }
 
+        @Test
+    void calculerDelaiCibleHeures_prioriteMoyenne_estPlafonneA24Heures() {
+        IncidentService service = new IncidentService(repository, posteRepository);
+        assertEquals(10, service.calculerDelaiCibleHeures("MOYENNE", 10));
+        assertEquals(24, service.calculerDelaiCibleHeures("MOYENNE", 100));
+    }
+
+    @Test
+    void calculerDelaiCibleHeures_prioriteBasse_estPlafonneA72Heures() {
+        IncidentService service = new IncidentService(repository, posteRepository);
+        assertEquals(5, service.calculerDelaiCibleHeures("BASSE", 10));
+        assertEquals(72, service.calculerDelaiCibleHeures("BASSE", 1000));
+    }
+
+    @Test
+    void assignerTechnicien_nomVide_lanceIllegalArgumentException() {
+        IncidentService service = new IncidentService(repository, posteRepository);
+        Incident ouvert = new Incident(1L, "Souris", "BASSE", "OUVERT", 1L, LocalDateTime.now(), null);
+        when(repository.findById(1L)).thenReturn(Optional.of(ouvert));
+
+        assertThrows(IllegalArgumentException.class, () -> service.assignerTechnicien(1L, "  "));
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void assignerTechnicien_incidentFerme_lanceIllegalStateException() {
+        IncidentService service = new IncidentService(repository, posteRepository);
+        Incident ferme = new Incident(1L, "Souris", "BASSE", "FERME", 1L, LocalDateTime.now(), null);
+        when(repository.findById(1L)).thenReturn(Optional.of(ferme));
+
+        assertThrows(IllegalStateException.class, () -> service.assignerTechnicien(1L, "julie"));
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void assignerTechnicien_incidentOuvert_devientAssigne() {
+        IncidentService service = new IncidentService(repository, posteRepository);
+        Incident ouvert = new Incident(1L, "Souris", "BASSE", "OUVERT", 1L, LocalDateTime.now(), null);
+        when(repository.findById(1L)).thenReturn(Optional.of(ouvert));
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Incident resultat = service.assignerTechnicien(1L, "  jULIE ");
+
+        assertEquals("ASSIGNE", resultat.getStatut());
+        assertEquals("Julie", resultat.getTechnicienAssigne());
+    }
+
 }
