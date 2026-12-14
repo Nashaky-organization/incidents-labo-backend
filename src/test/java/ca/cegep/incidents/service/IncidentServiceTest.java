@@ -105,4 +105,31 @@ class IncidentServiceTest {
         assertEquals("Julie", resultat.getTechnicienAssigne());
     }
 
+    @Test
+    void changerStatut_versResolu_enregistreDateResolution() {
+        IncidentService service = new IncidentService(repository, posteRepository);
+        Incident ouvert = new Incident(1L, "Écran noir", "HAUTE", "OUVERT", 1L, LocalDateTime.now().minusMinutes(20), "Julie");
+        when(repository.findById(1L)).thenReturn(Optional.of(ouvert));
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Incident resultat = service.changerStatut(1L, "RESOLU");
+
+        assertEquals("RESOLU", resultat.getStatut());
+        assertNotNull(resultat.getDateResolution());
+        verify(repository).save(ouvert);
+    }
+
+    @Test
+    void creer_incidentCritique_passeLePosteHorsService() {
+        IncidentService service = new IncidentService(repository, posteRepository);
+        Poste poste = new Poste(1L, "Poste 1", "FONCTIONNEL", 1L);
+        when(posteRepository.findById(1L)).thenReturn(Optional.of(poste));
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.creer("Carte mère grillée", "HAUTE", 1L, null);
+
+        assertEquals("HORS_SERVICE", poste.getEtat());
+        verify(posteRepository).save(poste);
+    }
+
 }
