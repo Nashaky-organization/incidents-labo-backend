@@ -37,6 +37,15 @@ public class IncidentService {
         return repository.findAll();
     }
 
+    public List<Incident> filtrer(String statut, String priorite, String recherche) {
+        return repository.findAll().stream()
+                .filter(i -> statut == null || statut.equals(i.getStatut()))
+                .filter(i -> priorite == null || priorite.equals(i.getPriorite()))
+                .filter(i -> recherche == null
+                        || i.getDescription().toLowerCase().contains(recherche.toLowerCase()))
+                .toList();
+    }
+
     public Incident trouver(Long id) {
         return repository.findById(id).orElseThrow(() -> new RessourceIntrouvableException("Incident", id));
     }
@@ -59,9 +68,9 @@ public class IncidentService {
                 .orElseThrow(() -> new RessourceIntrouvableException("Poste", posteId));
         Incident incident = new Incident(null, description, priorite, "OUVERT", posteId,
                 LocalDateTime.now(), technicienAssigne);
-        
+
         repository.save(incident);
-        
+
         miseHorsServiceAuto(posteId);
 
         return incident;
@@ -105,8 +114,10 @@ public class IncidentService {
         incident.setStatut(nouveauStatut);
 
         if ("RESOLU".equals(nouveauStatut) || "FERME".equals(nouveauStatut)) {
-            if (incident.getDateResolution() == null) incident.setDateResolution(LocalDateTime.now());
-        } else incident.setDateResolution(null);
+            if (incident.getDateResolution() == null)
+                incident.setDateResolution(LocalDateTime.now());
+        } else
+            incident.setDateResolution(null);
 
         return repository.save(incident);
     }
@@ -198,19 +209,21 @@ public class IncidentService {
         return delai;
     }
 
-    private void miseHorsServiceAuto(Long posteId){
-        if(seuilHorsService <= 0) return;
+    private void miseHorsServiceAuto(Long posteId) {
+        if (seuilHorsService <= 0)
+            return;
 
         Poste poste = posteRepository.findById(posteId).orElse(null);
-        if(poste == null || "HORS_SERVICE".equals(poste.getEtat())) return;
+        if (poste == null || "HORS_SERVICE".equals(poste.getEtat()))
+            return;
 
         long nbHauteNonResolus = repository.findAll().stream()
-                                                     .filter(i -> posteId.equals(i.getPosteId()))
-                                                     .filter(i -> "HAUTE".equals(i.getPriorite()))
-                                                     .filter(i -> !"RESOLU".equals(i.getStatut()) && !"FERME".equals(i.getStatut()))
-                                                     .count();
-        
-        if(nbHauteNonResolus >= seuilHorsService){
+                .filter(i -> posteId.equals(i.getPosteId()))
+                .filter(i -> "HAUTE".equals(i.getPriorite()))
+                .filter(i -> !"RESOLU".equals(i.getStatut()) && !"FERME".equals(i.getStatut()))
+                .count();
+
+        if (nbHauteNonResolus >= seuilHorsService) {
             poste.setEtat("HORS_SERVICE");
             posteRepository.save(poste);
         }

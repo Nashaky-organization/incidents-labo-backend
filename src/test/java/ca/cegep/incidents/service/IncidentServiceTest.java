@@ -250,4 +250,49 @@ class IncidentServiceTest {
         assertEquals("Julie", resultat.getTechnicienAssigne());
     }
 
+        private java.util.List<Incident> troisIncidents() {
+        LocalDateTime maintenant = LocalDateTime.now();
+        return java.util.List.of(
+                new Incident(1L, "Écran noir", "HAUTE", "OUVERT", 1L, maintenant, null),
+                new Incident(2L, "Souris brisée", "BASSE", "OUVERT", 1L, maintenant, null),
+                new Incident(3L, "Clavier", "HAUTE", "RESOLU", 1L, maintenant, "Julie"));
+    }
+
+    @Test
+    void filtrer_parStatut_retourneSeulementCeStatut() {
+        IncidentService service = new IncidentService(repository, posteRepository);
+        when(repository.findAll()).thenReturn(troisIncidents());
+
+        assertEquals(2, service.filtrer("OUVERT", null, null).size());
+    }
+
+    @Test
+    void filtrer_parPriorite_retourneSeulementCettePriorite() {
+        IncidentService service = new IncidentService(repository, posteRepository);
+        when(repository.findAll()).thenReturn(troisIncidents());
+
+        assertEquals(2, service.filtrer(null, "HAUTE", null).size());
+    }
+
+    @Test
+    void filtrer_statutEtPriorite_retourneLIntersection() {
+        IncidentService service = new IncidentService(repository, posteRepository);
+        when(repository.findAll()).thenReturn(troisIncidents());
+
+        java.util.List<Incident> resultat = service.filtrer("OUVERT", "HAUTE", null);
+
+        assertEquals(1, resultat.size());
+        assertEquals(1L, resultat.get(0).getId());
+    }
+
+    @Test
+    void filtrer_parRecherche_ignoreLesMajuscules() {
+        IncidentService service = new IncidentService(repository, posteRepository);
+        when(repository.findAll()).thenReturn(troisIncidents());
+
+        java.util.List<Incident> resultat = service.filtrer(null, null, "SOURIS");
+
+        assertEquals(1, resultat.size());
+        assertEquals(2L, resultat.get(0).getId());
+    }
 }
