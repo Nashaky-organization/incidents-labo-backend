@@ -295,4 +295,29 @@ class IncidentServiceTest {
         assertEquals(1, resultat.size());
         assertEquals(2L, resultat.get(0).getId());
     }
+
+    @Test
+    void exporterCsv_contientEnTeteEtUneLigneParIncident() {
+        IncidentService service = new IncidentService(repository, posteRepository);
+        when(repository.findAll()).thenReturn(troisIncidents());
+
+        String[] lignes = service.exporterCsv().split("\n");
+
+        assertEquals(4, lignes.length);
+        assertEquals("id,description,priorite,statut,posteId,dateSignalement,technicienAssigne", lignes[0]);
+        assertTrue(lignes[2].startsWith("\"2\",\"Souris brisée\",\"BASSE\",\"OUVERT\""));
+        assertTrue(lignes[1].endsWith(","));
+        assertTrue(lignes[3].endsWith("\"Julie\""));
+    }
+
+    @Test
+    void exporterCsv_descriptionAvecGuillemets_estEchappee() {
+        IncidentService service = new IncidentService(repository, posteRepository);
+        Incident incident = new Incident(1L, "Écran \"bleu\", clignote", "HAUTE", "OUVERT", 1L, LocalDateTime.now(), null);
+        when(repository.findAll()).thenReturn(java.util.List.of(incident));
+
+        String csv = service.exporterCsv();
+
+        assertTrue(csv.contains("\"Écran \"\"bleu\"\", clignote\""));
+    }
 }
