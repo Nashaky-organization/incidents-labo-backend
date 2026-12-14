@@ -18,7 +18,10 @@
     <description>API de signalement des postes informatiques problématiques des labos</description>
 
     <properties>
-        <java.version>25</java.version><jackson-bom.version>3.1.7</jackson-bom.version>
+        <java.version>25</java.version>
+        <jackson-2-bom.version>2.21.7</jackson-2-bom.version>
+        <tomcat.version>11.0.25</tomcat.version>
+        <spring-framework.version>7.0.9</spring-framework.version>
     </properties>
 
     <dependencies>
