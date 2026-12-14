@@ -24,8 +24,8 @@ public class IncidentController {
         return service.lister();
     }
 
-    @GetMapping
-    public List<Incident> lister(@RequestParam(required = false) String statut,
+    @GetMapping("/filtrer")
+    public List<Incident> filtrer(@RequestParam(required = false) String statut,
             @RequestParam(required = false) String priorite,
             @RequestParam(required = false) String recherche) {
         return service.filtrer(statut, priorite, recherche);
