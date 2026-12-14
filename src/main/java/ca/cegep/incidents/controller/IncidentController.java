@@ -3,7 +3,11 @@ package ca.cegep.incidents.controller;
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.service.IncidentService;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 
 import java.util.List;
 import java.util.Map;
@@ -22,6 +26,21 @@ public class IncidentController {
     @GetMapping
     public List<Incident> lister() {
         return service.lister();
+    }
+
+    @GetMapping("/filtrer")
+    public List<Incident> filtrer(@RequestParam(required = false) String statut,
+            @RequestParam(required = false) String priorite,
+            @RequestParam(required = false) String recherche) {
+        return service.filtrer(statut, priorite, recherche);
+    }
+
+    @GetMapping("/export")
+    public ResponseEntity<String> exporterCsv() {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=incidents.csv")
+                .contentType(MediaType.parseMediaType("text/csv; charset=UTF-8"))
+                .body(service.exporterCsv());
     }
 
     @GetMapping("/{id}")

@@ -1,6 +1,15 @@
 # Changelog
 
-## [Non publié]
+## [1.2.0] - 2026-12-13
+
+### Ajouté
+- Filtrage et recherche des incidents par statut, priorité et texte de la description (`GET /api/incidents/filtrer`). (#26)
+- Export CSV des incidents (`GET /api/incidents/export`). (#27)
+
+### Modifié
+- Réusinage Magic Numbers : constantes nommées dans `calculerDelaiCibleHeures`. (#25)
+- Réusinage Long Method : `assignerTechnicien` découpée en 4 méthodes. (#25)
+- Tests ajoutés pour couvrir le réusinage. (#25)
 
 ## [1.1.0] - 2026-12-13
 

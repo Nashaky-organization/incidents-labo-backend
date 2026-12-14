@@ -203,4 +203,121 @@ class IncidentServiceTest {
         verify(posteRepository, never()).save(any());
     }
 
+        @Test
+    void calculerDelaiCibleHeures_prioriteMoyenne_estPlafonneA24Heures() {
+        IncidentService service = new IncidentService(repository, posteRepository);
+        assertEquals(10, service.calculerDelaiCibleHeures("MOYENNE", 10));
+        assertEquals(24, service.calculerDelaiCibleHeures("MOYENNE", 100));
+    }
+
+    @Test
+    void calculerDelaiCibleHeures_prioriteBasse_estPlafonneA72Heures() {
+        IncidentService service = new IncidentService(repository, posteRepository);
+        assertEquals(5, service.calculerDelaiCibleHeures("BASSE", 10));
+        assertEquals(72, service.calculerDelaiCibleHeures("BASSE", 1000));
+    }
+
+    @Test
+    void assignerTechnicien_nomVide_lanceIllegalArgumentException() {
+        IncidentService service = new IncidentService(repository, posteRepository);
+        Incident ouvert = new Incident(1L, "Souris", "BASSE", "OUVERT", 1L, LocalDateTime.now(), null);
+        when(repository.findById(1L)).thenReturn(Optional.of(ouvert));
+
+        assertThrows(IllegalArgumentException.class, () -> service.assignerTechnicien(1L, "  "));
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void assignerTechnicien_incidentFerme_lanceIllegalStateException() {
+        IncidentService service = new IncidentService(repository, posteRepository);
+        Incident ferme = new Incident(1L, "Souris", "BASSE", "FERME", 1L, LocalDateTime.now(), null);
+        when(repository.findById(1L)).thenReturn(Optional.of(ferme));
+
+        assertThrows(IllegalStateException.class, () -> service.assignerTechnicien(1L, "julie"));
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void assignerTechnicien_incidentOuvert_devientAssigne() {
+        IncidentService service = new IncidentService(repository, posteRepository);
+        Incident ouvert = new Incident(1L, "Souris", "BASSE", "OUVERT", 1L, LocalDateTime.now(), null);
+        when(repository.findById(1L)).thenReturn(Optional.of(ouvert));
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Incident resultat = service.assignerTechnicien(1L, "  jULIE ");
+
+        assertEquals("ASSIGNE", resultat.getStatut());
+        assertEquals("Julie", resultat.getTechnicienAssigne());
+    }
+
+        private java.util.List<Incident> troisIncidents() {
+        LocalDateTime maintenant = LocalDateTime.now();
+        return java.util.List.of(
+                new Incident(1L, "Écran noir", "HAUTE", "OUVERT", 1L, maintenant, null),
+                new Incident(2L, "Souris brisée", "BASSE", "OUVERT", 1L, maintenant, null),
+                new Incident(3L, "Clavier", "HAUTE", "RESOLU", 1L, maintenant, "Julie"));
+    }
+
+    @Test
+    void filtrer_parStatut_retourneSeulementCeStatut() {
+        IncidentService service = new IncidentService(repository, posteRepository);
+        when(repository.findAll()).thenReturn(troisIncidents());
+
+        assertEquals(2, service.filtrer("OUVERT", null, null).size());
+    }
+
+    @Test
+    void filtrer_parPriorite_retourneSeulementCettePriorite() {
+        IncidentService service = new IncidentService(repository, posteRepository);
+        when(repository.findAll()).thenReturn(troisIncidents());
+
+        assertEquals(2, service.filtrer(null, "HAUTE", null).size());
+    }
+
+    @Test
+    void filtrer_statutEtPriorite_retourneLIntersection() {
+        IncidentService service = new IncidentService(repository, posteRepository);
+        when(repository.findAll()).thenReturn(troisIncidents());
+
+        java.util.List<Incident> resultat = service.filtrer("OUVERT", "HAUTE", null);
+
+        assertEquals(1, resultat.size());
+        assertEquals(1L, resultat.get(0).getId());
+    }
+
+    @Test
+    void filtrer_parRecherche_ignoreLesMajuscules() {
+        IncidentService service = new IncidentService(repository, posteRepository);
+        when(repository.findAll()).thenReturn(troisIncidents());
+
+        java.util.List<Incident> resultat = service.filtrer(null, null, "SOURIS");
+
+        assertEquals(1, resultat.size());
+        assertEquals(2L, resultat.get(0).getId());
+    }
+
+    @Test
+    void exporterCsv_contientEnTeteEtUneLigneParIncident() {
+        IncidentService service = new IncidentService(repository, posteRepository);
+        when(repository.findAll()).thenReturn(troisIncidents());
+
+        String[] lignes = service.exporterCsv().split("\n");
+
+        assertEquals(4, lignes.length);
+        assertEquals("id,description,priorite,statut,posteId,dateSignalement,technicienAssigne", lignes[0]);
+        assertTrue(lignes[2].startsWith("\"2\",\"Souris brisée\",\"BASSE\",\"OUVERT\""));
+        assertTrue(lignes[1].endsWith(","));
+        assertTrue(lignes[3].endsWith("\"Julie\""));
+    }
+
+    @Test
+    void exporterCsv_descriptionAvecGuillemets_estEchappee() {
+        IncidentService service = new IncidentService(repository, posteRepository);
+        Incident incident = new Incident(1L, "Écran \"bleu\", clignote", "HAUTE", "OUVERT", 1L, LocalDateTime.now(), null);
+        when(repository.findAll()).thenReturn(java.util.List.of(incident));
+
+        String csv = service.exporterCsv();
+
+        assertTrue(csv.contains("\"Écran \"\"bleu\"\", clignote\""));
+    }
 }
