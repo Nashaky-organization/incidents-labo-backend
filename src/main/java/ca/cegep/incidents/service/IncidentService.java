@@ -19,6 +19,9 @@ public class IncidentService {
     private final IncidentRepository repository;
     private final PosteRepository posteRepository;
 
+    @Value("${incidents.seuil-hors-service:3}")
+    private int seuilHorsService = 3;
+
     public IncidentService(IncidentRepository repository, PosteRepository posteRepository) {
         this.repository = repository;
         this.posteRepository = posteRepository;
@@ -50,7 +53,12 @@ public class IncidentService {
                 .orElseThrow(() -> new RessourceIntrouvableException("Poste", posteId));
         Incident incident = new Incident(null, description, priorite, "OUVERT", posteId,
                 LocalDateTime.now(), technicienAssigne);
-        return repository.save(incident);
+        
+        repository.save(incident);
+        
+        MiseHorsServiceAuto(posteId);
+
+        return incident;
     }
 
     public Incident modifier(Long id, String description, String priorite, Long posteId, String technicienAssigne) {
@@ -68,7 +76,11 @@ public class IncidentService {
         incident.setPriorite(priorite);
         incident.setPosteId(posteId);
         incident.setTechnicienAssigne(technicienAssigne);
-        return repository.save(incident);
+        repository.save(incident);
+
+        MiseHorsServiceAuto(posteId);
+
+        return incident;
     }
 
     public void supprimer(Long id) {
@@ -166,5 +178,23 @@ public class IncidentService {
             }
         }
         return delai;
+    }
+
+    private void MiseHorsServiceAuto(Long posteId){
+        if(seuilHorsService <= 0) return;
+
+        Poste poste = posteRepository.findById(posteId).orElse(null);
+        if(poste == null || "HORS_SERVICE".equals(poste.getEtat())) return;
+
+        long nbHauteNonResolus = repository.findAll().stream()
+                                                     .filter(i -> posteId == i.getPosteId())
+                                                     .filter(i -> "HAUTE".equals(i.getPriorite()))
+                                                     .filter(i -> !"RESOLU".equals(i.getStatut()) && !"FERME".equals(i.getStatut()))
+                                                     .count();
+        System.out.println(nbHauteNonResolus);
+        if(nbHauteNonResolus >= seuilHorsService){
+            poste.setEtat("HORS_SERVICE");
+            posteRepository.save(poste);
+        }
     }
 }
