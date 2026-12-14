@@ -17,6 +17,7 @@ public class Incident {
     private String statut; // OUVERT, ASSIGNE, EN_COURS, RESOLU ou FERME
     private Long posteId;
     private LocalDateTime dateSignalement;
+    private LocalDateTime dateResolution;
     private String technicienAssigne;
 
     public Incident() {
@@ -79,6 +80,14 @@ public class Incident {
 
     public void setDateSignalement(LocalDateTime dateSignalement) {
         this.dateSignalement = dateSignalement;
+    }
+    
+    public LocalDateTime getDateResolution(){
+        return this.dateResolution;
+    }
+
+    public void setDateResolution(LocalDateTime dateResolution){
+        this.dateResolution = dateResolution;
     }
 
     public String getTechnicienAssigne() {

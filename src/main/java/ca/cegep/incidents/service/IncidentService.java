@@ -2,8 +2,10 @@ package ca.cegep.incidents.service;
 
 import ca.cegep.incidents.exception.RessourceIntrouvableException;
 import ca.cegep.incidents.model.Incident;
+import ca.cegep.incidents.model.Poste;
 import ca.cegep.incidents.repository.IncidentRepository;
 import ca.cegep.incidents.repository.PosteRepository;
+import org.springframework.beans.factory.annotation.Value;
 
 import org.springframework.stereotype.Service;
 
@@ -16,6 +18,9 @@ public class IncidentService {
 
     private final IncidentRepository repository;
     private final PosteRepository posteRepository;
+
+    @Value("${incidents.seuil-hors-service:3}")
+    private int seuilHorsService = 3;
 
     public IncidentService(IncidentRepository repository, PosteRepository posteRepository) {
         this.repository = repository;
@@ -48,7 +53,12 @@ public class IncidentService {
                 .orElseThrow(() -> new RessourceIntrouvableException("Poste", posteId));
         Incident incident = new Incident(null, description, priorite, "OUVERT", posteId,
                 LocalDateTime.now(), technicienAssigne);
-        return repository.save(incident);
+        
+        repository.save(incident);
+        
+        miseHorsServiceAuto(posteId);
+
+        return incident;
     }
 
     public Incident modifier(Long id, String description, String priorite, Long posteId, String technicienAssigne) {
@@ -62,11 +72,16 @@ public class IncidentService {
         if (posteId == null) {
             throw new IllegalArgumentException("Le posteId est obligatoire");
         }
+        posteRepository.findById(posteId).orElseThrow(() -> new RessourceIntrouvableException("Poste", posteId));
         incident.setDescription(description);
         incident.setPriorite(priorite);
         incident.setPosteId(posteId);
         incident.setTechnicienAssigne(technicienAssigne);
-        return repository.save(incident);
+        repository.save(incident);
+
+        miseHorsServiceAuto(posteId);
+
+        return incident;
     }
 
     public void supprimer(Long id) {
@@ -83,6 +98,11 @@ public class IncidentService {
             throw new IllegalStateException("Un incident fermé ne peut plus changer de statut");
         }
         incident.setStatut(nouveauStatut);
+
+        if ("RESOLU".equals(nouveauStatut) || "FERME".equals(nouveauStatut)) {
+            if (incident.getDateResolution() == null) incident.setDateResolution(LocalDateTime.now());
+        } else incident.setDateResolution(null);
+
         return repository.save(incident);
     }
 
@@ -159,5 +179,23 @@ public class IncidentService {
             }
         }
         return delai;
+    }
+
+    private void miseHorsServiceAuto(Long posteId){
+        if(seuilHorsService <= 0) return;
+
+        Poste poste = posteRepository.findById(posteId).orElse(null);
+        if(poste == null || "HORS_SERVICE".equals(poste.getEtat())) return;
+
+        long nbHauteNonResolus = repository.findAll().stream()
+                                                     .filter(i -> posteId.equals(i.getPosteId()))
+                                                     .filter(i -> "HAUTE".equals(i.getPriorite()))
+                                                     .filter(i -> !"RESOLU".equals(i.getStatut()) && !"FERME".equals(i.getStatut()))
+                                                     .count();
+        
+        if(nbHauteNonResolus >= seuilHorsService){
+            poste.setEtat("HORS_SERVICE");
+            posteRepository.save(poste);
+        }
     }
 }

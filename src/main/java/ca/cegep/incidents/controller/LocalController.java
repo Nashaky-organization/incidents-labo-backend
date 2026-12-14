@@ -1,6 +1,7 @@
 package ca.cegep.incidents.controller;
 
 import ca.cegep.incidents.model.Local;
+import ca.cegep.incidents.model.StatLocalDTO;
 import ca.cegep.incidents.service.LocalService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -44,5 +45,10 @@ public class LocalController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void supprimer(@PathVariable Long id) {
         service.supprimer(id);
+    }
+
+    @GetMapping("/{id}/stat")
+    public StatLocalDTO getStat(@PathVariable Long id){
+        return service.getStat(id);
     }
 }
