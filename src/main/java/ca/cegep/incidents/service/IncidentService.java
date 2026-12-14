@@ -16,6 +16,12 @@ import java.util.List;
 @Service
 public class IncidentService {
 
+    private static final int FACTEUR_HAUTE = 2;
+    private static final int MAX_HEURES_HAUTE = 4;
+    private static final int MAX_HEURES_MOYENNE = 24;
+    private static final int DIVISEUR_BASSE = 2;
+    private static final int MAX_HEURES_BASSE = 72;
+
     private final IncidentRepository repository;
     private final PosteRepository posteRepository;
 
@@ -161,19 +167,19 @@ public class IncidentService {
         int delai = 0;
         if (heuresEcoulees > 0) {
             if (priorite.equals("HAUTE")) {
-                delai = heuresEcoulees * 2;
-                if (delai > 4) {
-                    delai = 4;
+                delai = heuresEcoulees * FACTEUR_HAUTE;
+                if (delai > MAX_HEURES_HAUTE) {
+                    delai = MAX_HEURES_HAUTE;
                 }
             } else if (priorite.equals("MOYENNE")) {
-                delai = heuresEcoulees * 1;
-                if (delai > 24) {
-                    delai = 24;
+                delai = heuresEcoulees;
+                if (delai > MAX_HEURES_MOYENNE) {
+                    delai = MAX_HEURES_MOYENNE;
                 }
             } else {
-                delai = heuresEcoulees / 2;
-                if (delai > 72) {
-                    delai = 72;
+                delai = heuresEcoulees / DIVISEUR_BASSE;
+                if (delai > MAX_HEURES_BASSE) {
+                    delai = MAX_HEURES_BASSE;
                 }
             }
         }
