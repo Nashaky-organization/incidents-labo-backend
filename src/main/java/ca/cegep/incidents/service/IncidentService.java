@@ -122,11 +122,22 @@ public class IncidentService {
     public Incident assignerTechnicien(Long id, String technicien) {
         Incident incident = trouver(id);
 
+        validerNomTechnicien(technicien);
+        incident.setTechnicienAssigne(mettreEnFormeNom(technicien));
+        mettreAJourStatutApresAssignation(incident);
+        journaliserAssignation(incident);
+
+        return repository.save(incident);
+    }
+
+    private void validerNomTechnicien(String technicien) {
         if (technicien == null || technicien.isBlank()) {
             throw new IllegalArgumentException("Le nom du technicien est obligatoire");
         }
+    }
 
-        String nomNettoye = technicien.trim();
+    private String mettreEnFormeNom(String nom) {
+        String nomNettoye = nom.trim();
         StringBuilder nomMisEnForme = new StringBuilder();
         for (int i = 0; i < nomNettoye.length(); i++) {
             char caractere = nomNettoye.charAt(i);
@@ -136,20 +147,21 @@ public class IncidentService {
                 nomMisEnForme.append(Character.toLowerCase(caractere));
             }
         }
+        return nomMisEnForme.toString();
+    }
 
-        incident.setTechnicienAssigne(nomMisEnForme.toString());
-
+    private void mettreAJourStatutApresAssignation(Incident incident) {
         if ("FERME".equals(incident.getStatut())) {
             throw new IllegalStateException("Impossible d'assigner un technicien à un incident fermé");
         }
         if ("OUVERT".equals(incident.getStatut())) {
             incident.setStatut("ASSIGNE");
         }
+    }
 
+    private void journaliserAssignation(Incident incident) {
         System.out.println("Technicien " + incident.getTechnicienAssigne()
                 + " assigné à l'incident #" + incident.getId());
-
-        return repository.save(incident);
     }
 
     /**
