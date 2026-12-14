@@ -13,7 +13,7 @@
 
     <groupId>ca.cegep</groupId>
     <artifactId>incidents-labo-api</artifactId>
-    <version>1.0.0</version>
+    <version>1.0.1</version>
     <name>incidents-labo-api</name>
     <description>API de signalement des postes informatiques problématiques des labos</description>
 
