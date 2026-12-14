@@ -56,7 +56,7 @@ public class IncidentService {
         
         repository.save(incident);
         
-        MiseHorsServiceAuto(posteId);
+        miseHorsServiceAuto(posteId);
 
         return incident;
     }
@@ -78,7 +78,7 @@ public class IncidentService {
         incident.setTechnicienAssigne(technicienAssigne);
         repository.save(incident);
 
-        MiseHorsServiceAuto(posteId);
+        miseHorsServiceAuto(posteId);
 
         return incident;
     }
@@ -180,18 +180,18 @@ public class IncidentService {
         return delai;
     }
 
-    private void MiseHorsServiceAuto(Long posteId){
+    private void miseHorsServiceAuto(Long posteId){
         if(seuilHorsService <= 0) return;
 
         Poste poste = posteRepository.findById(posteId).orElse(null);
         if(poste == null || "HORS_SERVICE".equals(poste.getEtat())) return;
 
         long nbHauteNonResolus = repository.findAll().stream()
-                                                     .filter(i -> posteId == i.getPosteId())
+                                                     .filter(i -> posteId.equals(i.getPosteId()))
                                                      .filter(i -> "HAUTE".equals(i.getPriorite()))
                                                      .filter(i -> !"RESOLU".equals(i.getStatut()) && !"FERME".equals(i.getStatut()))
                                                      .count();
-        System.out.println(nbHauteNonResolus);
+        
         if(nbHauteNonResolus >= seuilHorsService){
             poste.setEtat("HORS_SERVICE");
             posteRepository.save(poste);

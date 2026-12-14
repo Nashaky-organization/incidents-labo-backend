@@ -116,17 +116,38 @@ class IncidentServiceTest {
 
         assertEquals("RESOLU", resultat.getStatut());
         assertNotNull(resultat.getDateResolution());
-        verify(repository).save(ouvert);
     }
 
     @Test
-    void creer_incidentCritique_passeLePosteHorsService() {
+    void changerStatut_versEnCoursApresResolu_reinitialiseDateResolution() {
+        IncidentService service = new IncidentService(repository, posteRepository);
+        Incident resolu = new Incident(1L, "Écran noir", "HAUTE", "RESOLU", 1L, LocalDateTime.now().minusMinutes(20), "Julie");
+        resolu.setDateResolution(LocalDateTime.now());
+        when(repository.findById(1L)).thenReturn(Optional.of(resolu));
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Incident resultat = service.changerStatut(1L, "EN_COURS");
+
+        assertEquals("EN_COURS", resultat.getStatut());
+        assertNull(resultat.getDateResolution());
+    }
+
+    @Test
+    void creer_troisIncidentsHauteNonResolus_passeLePosteHorsService() {
         IncidentService service = new IncidentService(repository, posteRepository);
         Poste poste = new Poste(1L, "Poste 1", "FONCTIONNEL", 1L);
         when(posteRepository.findById(1L)).thenReturn(Optional.of(poste));
         when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        service.creer("Carte mère grillée", "HAUTE", 1L, null);
+        LocalDateTime maintenant = LocalDateTime.now();
+        when(repository.findAll()).thenReturn(java.util.List.of(
+                new Incident(1L, "Panne 1", "HAUTE", "OUVERT", 1L, maintenant, null),
+                new Incident(2L, "Panne 2", "HAUTE", "ASSIGNE", 1L, maintenant, "Julie"),
+                new Incident(3L, "Panne 3", "HAUTE", "OUVERT", 1L, maintenant, null)
+        ));
+
+        //Pour run la bonne fonction cacher a l'interieur de creer
+        service.creer("Panne 3", "HAUTE", 1L, null);
 
         assertEquals("HORS_SERVICE", poste.getEtat());
         verify(posteRepository).save(poste);

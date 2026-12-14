@@ -11,11 +11,10 @@
   - Ajout du champ `dateResolution` dans l'entité `Incident`.
   - Enregistrement automatique de `dateResolution` lors du passage d'un incident au statut `RESOLU` ou `FERME` dans `IncidentService.changerStatut` (et réinitialisation en cas de réouverture).
 - **Mise hors service automatique des postes :**
-  - Passage automatique de l'état d'un poste à `HORS_SERVICE` lorsqu'un incident de priorité `HAUTE` (ou critique) est créé ou atteint le seuil d'incidents actifs configuré dans `IncidentService`.
+  - Passage automatique de l'état d'un poste `FONCTIONNEL` à `HORS_SERVICE` à la création ou modification d'un incident lorsque le poste atteint le seuil configurable (`incidents.seuil-hors-service`, par défaut `3`) d'incidents de priorité `HAUTE` non résolus.
 - **Tests unitaires :**
   - Ajout des tests JUnit 5 dans `LocalServiceTest` couvrant le calcul des statistiques, les locaux sans incidents résolus et les locaux inexistants.
-  - Ajout des tests de gestion de `dateResolution` dans `IncidentServiceTest`.
-  - Ajout des tests JUnit 5 dans `IncidentServiceTest` validant le basculement automatique d'un poste vers l'état `HORS_SERVICE`.
+- Ajout des tests dans `IncidentServiceTest` couvrant la gestion de `dateResolution` et le basculement automatique d'un poste vers l'état  `HORS_SERVICE`.
 
 ## [1.0.0] - 2026-12-11
 
