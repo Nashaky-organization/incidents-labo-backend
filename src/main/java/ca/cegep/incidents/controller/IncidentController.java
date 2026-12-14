@@ -24,6 +24,13 @@ public class IncidentController {
         return service.lister();
     }
 
+    @GetMapping("/filtrer")
+    public List<Incident> filtrer(@RequestParam(required = false) String statut,
+            @RequestParam(required = false) String priorite,
+            @RequestParam(required = false) String recherche) {
+        return service.filtrer(statut, priorite, recherche);
+    }
+
     @GetMapping("/{id}")
     public Incident trouver(@PathVariable Long id) {
         return service.trouver(id);
