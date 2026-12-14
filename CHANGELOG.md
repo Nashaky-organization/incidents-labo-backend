@@ -1,5 +1,7 @@
 # Changelog
 
+## [Non publié]
+
 ## [1.1.0] - 2026-12-13
 
 ### Ajouté
@@ -10,12 +12,15 @@
 - **Suivi de la date de résolution des incidents :**
   - Ajout du champ `dateResolution` dans l'entité `Incident`.
   - Enregistrement automatique de `dateResolution` lors du passage d'un incident au statut `RESOLU` ou `FERME` dans `IncidentService.changerStatut` (et réinitialisation en cas de réouverture).
+- **Mise hors service automatique des postes :**
+  - Passage automatique de l'état d'un poste `FONCTIONNEL` à `HORS_SERVICE` à la création ou modification d'un incident lorsque le poste atteint le seuil configurable (`incidents.seuil-hors-service`, par défaut `3`) d'incidents de priorité `HAUTE` non résolus.
 - **Tests unitaires :**
   - Ajout des tests JUnit 5 dans `LocalServiceTest` couvrant le calcul des statistiques, les locaux sans incidents résolus et les locaux inexistants.
-  - Ajout des tests de gestion de `dateResolution` dans `IncidentServiceTest`.
-- Analyse statique SonarCloud dans le pipeline CI. (#21)
-- Scan de vulnérabilités Trivy de l'image Docker, qui bloque le pipeline si une faille HIGH ou CRITICAL est trouvée. (#21)
-- Mise à jour du job kube_config après chaque publication d'image. (#19)
+  - Ajout des tests dans `IncidentServiceTest` couvrant la gestion de `dateResolution`, la validation de `modifier` et le basculement automatique d'un poste vers l'état `HORS_SERVICE`.
+- **CI/CD et déploiement :**
+  - Analyse statique SonarCloud dans le pipeline CI. (#21)
+  - Scan de vulnérabilités Trivy de l'image Docker, qui bloque le pipeline si une faille HIGH ou CRITICAL est trouvée. (#21)
+  - Mise à jour du job `kube_config` après chaque publication d'image. (#19)
 
 ### Corrigé
 - La modification d'un incident vérifie maintenant que le poste existe (404 sinon).
