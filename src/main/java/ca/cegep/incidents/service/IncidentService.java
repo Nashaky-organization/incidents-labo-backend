@@ -228,4 +228,27 @@ public class IncidentService {
             posteRepository.save(poste);
         }
     }
+
+    public String exporterCsv() {
+        StringBuilder csv = new StringBuilder(
+                "id,description,priorite,statut,posteId,dateSignalement,technicienAssigne\n");
+        for (Incident incident : repository.findAll()) {
+            csv.append(champCsv(incident.getId())).append(',')
+                    .append(champCsv(incident.getDescription())).append(',')
+                    .append(champCsv(incident.getPriorite())).append(',')
+                    .append(champCsv(incident.getStatut())).append(',')
+                    .append(champCsv(incident.getPosteId())).append(',')
+                    .append(champCsv(incident.getDateSignalement())).append(',')
+                    .append(champCsv(incident.getTechnicienAssigne())).append('\n');
+        }
+        return csv.toString();
+    }
+
+    private String champCsv(Object valeur) {
+        if (valeur == null) {
+            return "";
+        }
+        return "\"" + valeur.toString().replace("\"", "\"\"") + "\"";
+    }
+
 }
